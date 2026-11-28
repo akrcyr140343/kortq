@@ -107,8 +107,13 @@ const live = new Map<string, () => void>(); // id → teardown of its running fl
 
 function glideInPlace(id: string, el: HTMLElement, dx: number, dy: number) {
   live.get(id)?.();
+  // 20261128 BOOM COMMENT : screen-px offset applied as-is
+  // const a = el.animate(
+  //   [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0px, 0px)" }],
+  // 20261128 BOOM ADDON : inside the scaled ring a screen px is 1/k of a layout px
+  const k = layoutScale(el, el.getBoundingClientRect().width) || 1;
   const a = el.animate(
-    [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0px, 0px)" }],
+    [{ transform: `translate(${dx / k}px, ${dy / k}px)` }, { transform: "translate(0px, 0px)" }],
     { duration: 300, easing: EASE, composite: "add" },
   );
   const end = () => live.delete(id);
@@ -117,7 +122,63 @@ function glideInPlace(id: string, el: HTMLElement, dx: number, dy: number) {
   live.set(id, () => a.cancel());
 }
 
-function fly(id: string, from: { left: number; top: number }, to: Snap, delay: number) {
+/**
+ * 20261128 BOOM ADDON : Rotation v2 — the iPad ring is drawn at a fixed size and
+ * scaled to fit (CSS transform). Rects are in screen px but an element's own
+ * layout box is not, so `layoutScale` tells the two apart (1 everywhere else).
+ */
+function layoutScale(el: HTMLElement, rectWidth: number) {
+  return el.offsetWidth > 0 ? rectWidth / el.offsetWidth : 1;
+}
+
+/**
+ * 20261128 BOOM ADDON : Rotation v2 orbit — when a player moves between two
+ * spots on the ring (wait → Q1 → court → wait), the clone travels along the
+ * ring around its centre instead of cutting straight across it.
+ * `[data-flip-orbit="fx,fy"]` marks the ring box; fx/fy = centre as fractions.
+ */
+function orbitFrames(
+  from: { left: number; top: number; width: number; height: number },
+  to: Snap,
+  k: number,
+  w: number,
+  h: number,
+): Keyframe[] | null {
+  const ring = to.el.closest<HTMLElement>("[data-flip-orbit]");
+  if (!ring) return null;
+  const R = ring.getBoundingClientRect();
+  const fc = { x: from.left + from.width / 2, y: from.top + from.height / 2 };
+  // Only a trip that starts on the ring orbits; anything from the roster lobs.
+  if (fc.x < R.left || fc.x > R.right || fc.y < R.top || fc.y > R.bottom) return null;
+  const [fx, fy] = (ring.dataset.flipOrbit ?? "0.5,0.5").split(",").map(Number);
+  const cx = R.left + R.width * fx;
+  const cy = R.top + R.height * fy;
+  const tc = { x: to.left + to.width / 2, y: to.top + to.height / 2 };
+  const a0 = Math.atan2(fc.y - cy, fc.x - cx);
+  let d = Math.atan2(tc.y - cy, tc.x - cx) - a0;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  const r0 = Math.hypot(fc.x - cx, fc.y - cy);
+  const r1 = Math.hypot(tc.x - cx, tc.y - cy);
+  const s0 = to.width > 0 ? from.width / to.width : 1;
+  const frames: Keyframe[] = [];
+  const N = 12;
+  for (let i = 0; i <= N; i++) {
+    const f = i / N;
+    const a = a0 + d * f;
+    const r = r0 + (r1 - r0) * f;
+    const sc = k * (s0 + (1 - s0) * f);
+    const x = cx + Math.cos(a) * r - (w * sc) / 2 - to.left;
+    const y = cy + Math.sin(a) * r - (h * sc) / 2 - to.top;
+    frames.push({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc.toFixed(4)})`, offset: f });
+  }
+  return frames;
+}
+
+// 20261128 BOOM COMMENT : rects only (no size) — scaled ring + orbit need the origin's size
+// function fly(id: string, from: { left: number; top: number }, to: Snap, delay: number) {
+// 20261128 BOOM ADDON : origin size travels along so the ring can orbit / rescale
+function fly(id: string, from: { left: number; top: number; width: number; height: number }, to: Snap, delay: number) {
   live.get(id)?.();
   const el = to.el;
   const clone = el.cloneNode(true) as HTMLElement;
@@ -126,8 +187,18 @@ function fly(id: string, from: { left: number; top: number }, to: Snap, delay: n
   clone.classList.add("kq-flight");
   clone.style.left = `${to.left}px`;
   clone.style.top = `${to.top}px`;
-  clone.style.width = `${to.width}px`;
-  clone.style.height = `${to.height}px`;
+  // 20261128 BOOM COMMENT : clone sized to the on-screen rect (wrong inside a scaled ring)
+  // clone.style.width = `${to.width}px`;
+  // clone.style.height = `${to.height}px`;
+  // 20261128 BOOM ADDON : clone keeps its layout size and wears the ring's scale instead
+  const k = layoutScale(el, to.width);
+  const scaled = Math.abs(k - 1) > 0.01;
+  const w = scaled ? el.offsetWidth : to.width;
+  const h = scaled ? el.offsetHeight : to.height;
+  clone.style.width = `${w}px`;
+  clone.style.height = `${h}px`;
+  if (scaled) clone.style.transformOrigin = "0 0";
+  const ks = scaled ? k : 1;
   clone.style.transform = "none";
   clone.style.opacity = "1";
   flightLayer().append(clone);
@@ -136,24 +207,42 @@ function fly(id: string, from: { left: number; top: number }, to: Snap, delay: n
   const dy = from.top - to.top;
   const dist = Math.hypot(dx, dy);
   // Longer trips take a little longer, but never drag: 300–560ms.
-  const duration = Math.min(560, 300 + dist * 0.32);
+  // 20261128 BOOM COMMENT : one timing for every trip
+  // const duration = Math.min(560, 300 + dist * 0.32);
+  // 20261128 BOOM ADDON : an orbit around the ring takes the Rotation v2 beat (760ms)
+  const orbit = orbitFrames(from, to, ks, w, h);
+  const duration = orbit ? 760 : Math.min(560, 300 + dist * 0.32);
   // A shallow lob — a shuttle's arc, not a slide on rails.
   const lift = Math.min(28, dist * 0.09);
 
   stopCssAnimations(el);
   el.style.opacity = "0";
 
+  // 20261128 BOOM COMMENT : straight lob only (Court Board)
+  // const a = clone.animate(
+  //   [
+  //     { transform: `translate(${dx}px, ${dy}px) scale(0.97)`, boxShadow: "0 0 0 rgba(0,0,0,0)" },
+  //     {
+  //       transform: `translate(${dx * 0.45}px, ${dy * 0.45 - lift}px) scale(1.035)`,
+  //       boxShadow: "0 22px 34px -20px rgba(25,26,40,0.35)",
+  //       offset: 0.45,
+  //     },
+  //     { transform: "translate(0px, 0px) scale(1)", boxShadow: "0 0 0 rgba(0,0,0,0)" },
+  //   ],
+  //   { duration, delay, easing: EASE, fill: "backwards" },
+  // );
+  // 20261128 BOOM ADDON : orbit on the ring, lob elsewhere — both aware of the ring's scale
   const a = clone.animate(
-    [
-      { transform: `translate(${dx}px, ${dy}px) scale(0.97)`, boxShadow: "0 0 0 rgba(0,0,0,0)" },
+    orbit ?? [
+      { transform: `translate(${dx}px, ${dy}px) scale(${(0.97 * ks).toFixed(4)})`, boxShadow: "0 0 0 rgba(4,40,44,0)" },
       {
-        transform: `translate(${dx * 0.45}px, ${dy * 0.45 - lift}px) scale(1.035)`,
-        boxShadow: "0 22px 34px -20px rgba(25,26,40,0.35)",
+        transform: `translate(${dx * 0.45}px, ${dy * 0.45 - lift}px) scale(${(1.035 * ks).toFixed(4)})`,
+        boxShadow: "0 22px 34px -20px rgba(4,40,44,0.6)",
         offset: 0.45,
       },
-      { transform: "translate(0px, 0px) scale(1)", boxShadow: "0 0 0 rgba(0,0,0,0)" },
+      { transform: `translate(0px, 0px) scale(${ks.toFixed(4)})`, boxShadow: "0 0 0 rgba(4,40,44,0)" },
     ],
-    { duration, delay, easing: EASE, fill: "backwards" },
+    { duration, delay, easing: orbit ? "cubic-bezier(0.33, 0, 0.2, 1)" : EASE, fill: "backwards" },
   );
 
   let done = false;
@@ -193,7 +282,10 @@ function run(prev: Map<string, Snap[]>, next: Map<string, Snap[]>) {
       }
       if (clones >= MAX_CLONES) continue;
       clones += 1;
-      fly(id, current(before[0]), now, Math.min(order++, 5) * 45);
+      // 20261128 BOOM COMMENT : origin position only
+      // fly(id, current(before[0]), now, Math.min(order++, 5) * 45);
+      // 20261128 BOOM ADDON : origin size too (orbit / scaled ring)
+      fly(id, { ...current(before[0]), width: before[0].width, height: before[0].height }, now, Math.min(order++, 5) * 45);
     }
   }
 }

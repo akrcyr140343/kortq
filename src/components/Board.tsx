@@ -2,16 +2,20 @@
 
 import type { Court, Player, Skill } from "@/lib/types";
 import type { ResolvedQueuedGame } from "@/hooks/useKortq";
-import { ShuttleBuddy } from "./art";
+// 20261128 BOOM COMMENT : Court Board hall (court canvases + match tickets)
+// import { ShuttleBuddy } from "./art";
 import { Bench } from "./Bench";
-import { LiveCourt, OpenCourt } from "./CourtCanvas";
-import { LineupTicket, NewTicket } from "./Lineup";
+// import { LiveCourt, OpenCourt } from "./CourtCanvas";
+// import { LineupTicket, NewTicket } from "./Lineup";
 import { SceneSwitch, type AppView } from "./SceneSwitch";
-import { Tick } from "./Tick";
+// import { Tick } from "./Tick";
+// 20261128 BOOM ADDON : Rotation v2 "Night Court" — the hall drawn as the club's loop
+import { LoopTrack, RingStage, type RotationProps } from "./rotation/Rotation";
 
 export type { AppView };
 
-/** Words that rise out of a mask, one after another. */
+/* 20261128 BOOM COMMENT : Court Board hall-heading helpers (Kinetic, StatPill)
+/** Words that rise out of a mask, one after another. *\/
 function Kinetic({ text, delay = 0, className = "" }: { text: string; delay?: number; className?: string }) {
   return (
     <span className="kq-word">
@@ -22,7 +26,7 @@ function Kinetic({ text, delay = 0, className = "" }: { text: string; delay?: nu
   );
 }
 
-/** A colour-dotted figure pill for the hall heading. */
+/** A colour-dotted figure pill for the hall heading. *\/
 function StatPill({ dot, label, value }: { dot: string; label: string; value: number }) {
   return (
     <span className="inline-flex items-center gap-2 rounded-full bg-paper py-1.5 pl-2.5 pr-3 shadow-soft">
@@ -34,6 +38,7 @@ function StatPill({ dot, label, value }: { dot: string; label: string; value: nu
     </span>
   );
 }
+*/
 
 /**
  * The live board — the whole hall on one screen.
@@ -67,7 +72,8 @@ export function Board({
   fillQueueId,
   pick,
   pairWarn,
-  stats,
+  // 20261128 BOOM COMMENT : stats — shown by the Court Board hall heading; Rotation shows them in the header
+  // stats,
   onSendQ1,
   onFairQ,
   onRandomQ,
@@ -133,6 +139,7 @@ export function Board({
         ? "เรียกคิวที่ 1 ลงสนามได้เลย"
         : "รอแอดมินเรียกคิวที่ 1 ลงสนาม";
 
+  /* 20261128 BOOM COMMENT : Court Board hall (courts as canvases, then the line of match tickets) beside the bench
   return (
     <>
       <SceneSwitch
@@ -144,10 +151,10 @@ export function Board({
       />
 
       <div className="grid min-w-0 flex-1 gap-6 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,23rem)] lg:gap-7">
-        {/* ═══ THE HALL ═══ */}
+        {/* ═══ THE HALL ═══ *\/}
         <section className={`${activeView === "courts" ? "scene-from-left flex" : "hidden"} min-w-0 flex-col lg:flex lg:min-h-0`}>
           <div data-flip-scroll className="scroll-pane flex flex-col gap-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-6 lg:pr-1">
-            {/* Hall heading — giant live count + the night's figures. */}
+            {/* Hall heading — giant live count + the night's figures. *\/}
             <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-1">
               <div className="min-w-0">
                 <span className="eyebrow flex items-center gap-1.5 text-ink-3">
@@ -171,7 +178,7 @@ export function Board({
               </div>
             </div>
 
-            {/* The courts. */}
+            {/* The courts. *\/}
             <div className="grid gap-4 md:grid-cols-2">
               {games.map((game, i) => (
                 <LiveCourt
@@ -195,7 +202,7 @@ export function Board({
               ))}
             </div>
 
-            {/* The line — match tickets waiting to go on. */}
+            {/* The line — match tickets waiting to go on. *\/}
             <div className="flex flex-col gap-4">
               <div className="flex items-end justify-between gap-3 px-1">
                 <div>
@@ -277,8 +284,86 @@ export function Board({
           </div>
         </section>
 
-        {/* ═══ THE BENCH ═══ */}
+        {/* ═══ THE BENCH ═══ *\/}
         <aside className={`${activeView === "queue" ? "scene-from-right block" : "hidden"} min-w-0 lg:block lg:min-h-0`}>
+          <Bench
+            waiting={waiting}
+            resting={resting}
+            isAdmin={isAdmin}
+            selectedIds={selectedIds}
+            pickActive={pick.active}
+            pickLabel={pick.label}
+            onAddPlayer={onAddPlayer}
+            onOpenRegistry={onOpenRegistry}
+            onToggleSelect={onWaitingTap}
+            onRest={onRest}
+            onResume={onResume}
+            onDelete={onDelete}
+          />
+        </aside>
+      </div>
+    </>
+  );
+  */
+
+  // 20261128 BOOM ADDON : Rotation v2 "Night Court" — the hall becomes the loop:
+  // the ring on a dark stage (lg+) or the loop unrolled (phones / portrait), with
+  // the bench as the light roster beside it. Same props, same handlers, same
+  // guards (canSend / canDraw / pick rules) — nothing here decides anything.
+  const rotation: RotationProps = {
+    isAdmin,
+    games,
+    courtCount,
+    slotsFree,
+    playersById,
+    queue,
+    queueFull,
+    waiting,
+    resting,
+    selectedIds,
+    pickActive: pick.active,
+    qSel,
+    fillQId: fillQueueId,
+    finishingIds,
+    pairWarn,
+    freeSlotHint,
+    onFinish,
+    onCancel,
+    onSend: onSendQ1,
+    onFair: onFairQ,
+    onRandom: onRandomQ,
+    onToggleFill,
+    onDeleteQ,
+    onQPlayerTap: onQueuedPlayerTap,
+    onRemoveFromQ,
+    onWaitingTap,
+    onPickManually,
+    onCreateFromSelected,
+  };
+
+  return (
+    <>
+      <SceneSwitch
+        active={activeView}
+        onChange={onViewChange}
+        liveCount={games.length}
+        courtCount={courtCount}
+        waitingCount={waiting.length}
+      />
+
+      <div className="grid min-w-0 flex-1 gap-6 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)] lg:gap-0 xl:grid-cols-[minmax(0,1fr)_25rem]">
+        {/* ═══ THE LOOP — iPad landscape and up ═══ */}
+        <div className="hidden min-h-0 min-w-0 lg:grid">
+          <RingStage {...rotation} />
+        </div>
+
+        {/* ═══ THE LOOP — phones / portrait: unrolled into one line ═══ */}
+        <section className={`${activeView === "courts" ? "scene-from-left block" : "hidden"} min-w-0 pt-3 lg:hidden`} aria-label="สนามและคิวเกม">
+          <LoopTrack {...rotation} />
+        </section>
+
+        {/* ═══ THE BENCH — the light roster ═══ */}
+        <aside className={`${activeView === "queue" ? "scene-from-right block" : "hidden"} rt-roster min-w-0 lg:block lg:min-h-0 lg:px-4 lg:pt-5`}>
           <Bench
             waiting={waiting}
             resting={resting}

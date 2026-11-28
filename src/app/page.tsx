@@ -600,16 +600,31 @@ useEffect(() => {
 
   return (
     <div ref={shellRef} className="relative flex min-h-dvh flex-col lg:h-dvh lg:min-h-0 lg:overflow-hidden">
+      {/* 20261128 BOOM COMMENT : Court Board lime / sky halo behind the board
       {showDashboard && (
         <div
           aria-hidden
           className="anim-fade pointer-events-none absolute inset-x-0 top-0 -z-10 h-[24rem] bg-[radial-gradient(55%_80%_at_20%_0%,rgba(197,240,60,0.22),transparent_70%),radial-gradient(40%_70%_at_90%_0%,rgba(69,168,255,0.14),transparent_70%)]"
         />
       )}
+      */}
+      {/* 20261128 BOOM ADDON : Rotation v2 — the ring stage carries its own light; the header gets the loop counts */}
       <Header
         session={session}
         onEndSession={handleEndSession}
         onOpenHistory={() => setHistoryForSession(session?.createdAt ?? null)}
+        stats={
+          sessionActive
+            ? {
+                playing: playingCount,
+                queued: queue.reduce((n, q) => n + q.count, 0),
+                waiting: assignable.length,
+                resting: resting.length,
+                games: totalGamesPlayed,
+                players: players.length,
+              }
+            : undefined
+        }
       />
 
       <AnimatePresence>{!revealed && <IntroCurtain key="intro" onSkip={reveal} />}</AnimatePresence>
@@ -645,7 +660,13 @@ useEffect(() => {
       ) : launch || (!sessionActive && !close) ? (
         <StartSession onLaunch={handleLaunch} onLaunchSettled={handleLaunchSettled} />
       ) : (
-        <main className="relative mx-auto flex w-full min-w-0 max-w-[1600px] flex-1 flex-col overflow-x-clip px-3 pb-12 pt-1 sm:px-5 lg:min-h-0 lg:pb-4 lg:pt-6">
+        <main
+          // 20261128 BOOM COMMENT : className="relative mx-auto flex w-full min-w-0 max-w-[1600px] flex-1 flex-col overflow-x-clip px-3 pb-12 pt-1 sm:px-5 lg:min-h-0 lg:pb-4 lg:pt-6"
+          // 20261128 BOOM ADDON : from lg up the ring stage and the roster run edge to edge (Rotation v2);
+          // phones keep the 2c61b4a padding / overflow-x-clip fix untouched.
+          data-dashboard={showDashboard ? "live" : undefined}
+          className="relative mx-auto flex w-full min-w-0 max-w-[1600px] flex-1 flex-col overflow-x-clip px-3 pb-12 pt-1 sm:px-5 lg:min-h-0 lg:max-w-none lg:px-0 lg:pb-0 lg:pt-0"
+        >
           <Board
             isAdmin={isAdmin}
             activeView={activeView}
