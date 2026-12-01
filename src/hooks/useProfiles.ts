@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { subscribeProfiles } from "@/lib/db";
 import { type Profile } from "@/lib/types";
+
+const EMPTY_PROFILES: Profile[] = [];
 
 /**
  * Live roster of permanent Profiles, sorted most-frequent-first
@@ -12,25 +14,33 @@ import { type Profile } from "@/lib/types";
  * index on a tiny collection.
  */
 export function useProfiles(enabled: boolean): Profile[] {
-  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [snapshot, setSnapshot] = useState({ enabled, generation: 0, profiles: EMPTY_PROFILES });
+  if (snapshot.enabled !== enabled) {
+    setSnapshot({ enabled, generation: snapshot.generation + 1, profiles: EMPTY_PROFILES });
+  }
+  const { generation } = snapshot;
 
   useEffect(() => {
-    if (!enabled) {
-      setProfiles([]);
-      return;
-    }
-    const unsub = subscribeProfiles(setProfiles, (e) => {
+    if (!enabled) return;
+    let active = true;
+    const unsub = subscribeProfiles((profiles) => {
+      if (!active) return;
+      const sorted = [...profiles].sort(
+        (a, b) => b.visitCount - a.visitCount || b.lastJoinedAt - a.lastJoinedAt,
+      );
+      setSnapshot((current) =>
+        current.generation === generation ? { ...current, profiles: sorted } : current,
+      );
+    }, (e) => {
+      if (!active) return;
       // eslint-disable-next-line no-console
       console.error("[KortQ] Profiles subscription error:", e);
     });
-    return () => unsub();
-  }, [enabled]);
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [enabled, generation]);
 
-  return useMemo(
-    () =>
-      [...profiles].sort(
-        (a, b) => b.visitCount - a.visitCount || b.lastJoinedAt - a.lastJoinedAt,
-      ),
-    [profiles],
-  );
+  return enabled && snapshot.enabled ? snapshot.profiles : EMPTY_PROFILES;
 }

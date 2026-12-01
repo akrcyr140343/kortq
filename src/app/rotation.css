@@ -229,7 +229,9 @@
 .rt-hp.rt-side-b { background: var(--rt-b); color: var(--rt-on-b); box-shadow: inset 0 0 0 1.5px var(--rt-b-ring); }
 .rt-hp.is-sel { box-shadow: 0 0 0 3px var(--rt-aqua); }
 .rt-hp.is-warn:not(.is-sel) { box-shadow: 0 0 0 2px var(--rt-warn); }
-.rt-hp-main { min-height: 40px; padding: 0 4px 0 12px; font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: inherit; }
+.rt-hp-main { display: flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 4px 0 12px; font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: inherit; }
+.rt-hp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rt-games { flex: none; font-family: var(--font-num), var(--font-display); font-size: 10px; font-weight: 600; white-space: nowrap; }
 .rt-hp-main:only-child { padding-right: 12px; }
 .rt-hp-x { width: 30px; flex: none; display: grid; place-items: center; opacity: 0.7; color: inherit; }
 .rt-hp-x:hover { opacity: 1; }
@@ -267,7 +269,7 @@
 .rt-qn-new.rt-in-list .rt-btn-glass { background: var(--rt-card); color: var(--rt-teal-d); border-color: var(--rt-teal-d); }
 
 .rt-mini { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 50px; color: var(--rt-ink); font-family: var(--font-display); animation: rt-pop 0.4s var(--rt-ease) both; }
-.rt-mini i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--rt-a); color: var(--rt-on-a); font-style: normal; font-weight: 700; font-size: 14px; }
+.rt-mini i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--rt-a); color: var(--rt-on-a); font-style: normal; font-weight: 700; font-size: 11px; }
 .rt-mini.rt-side-b i { background: var(--rt-b); color: var(--rt-on-b); box-shadow: inset 0 0 0 1.5px var(--rt-b-ring); }
 .rt-mini b { max-width: 100%; font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rt-mini.is-sel i { box-shadow: 0 0 0 3px var(--rt-aqua); }

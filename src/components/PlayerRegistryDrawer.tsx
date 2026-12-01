@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { type Profile, type Skill, SKILLS, normalizeNameKey } from "@/lib/types";
 import {
   addPlayerFromProfile,
@@ -47,24 +47,19 @@ export function PlayerRegistryDrawer({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Reset transient UI whenever the drawer closes.
-  useEffect(() => {
-    if (!open) {
-      setSearch("");
-      setSelected(new Set());
-      setEditingId(null);
-    }
-  }, [open]);
+  function handleClose() {
+    setSearch("");
+    setSelected(new Set());
+    setEditingId(null);
+    onClose();
+  }
 
-  // Keep the selection valid as profiles/session change under us.
-  useEffect(() => {
-    setSelected((prev) => {
-      if (prev.size === 0) return prev;
-      const ok = new Set(profiles.map((p) => p.id));
-      const next = new Set([...prev].filter((id) => ok.has(id) && !sessionProfileIds.has(id)));
-      return next.size === prev.size ? prev : next;
-    });
-  }, [profiles, sessionProfileIds]);
+  const profileIds = useMemo(() => new Set(profiles.map((profile) => profile.id)), [profiles]);
+  const eligibleSelected = new Set(
+    [...selected].filter((id) => profileIds.has(id) && !sessionProfileIds.has(id)),
+  );
+  // Discard invalid choices permanently before committing this render.
+  if (eligibleSelected.size !== selected.size) setSelected(eligibleSelected);
 
   const shown = useMemo(() => {
     const q = normalizeNameKey(search);
@@ -72,7 +67,7 @@ export function PlayerRegistryDrawer({
   }, [profiles, search]);
 
   async function addOne(id: string) {
-    if (sessionProfileIds.has(id) || busy) return;
+    if (!profileIds.has(id) || sessionProfileIds.has(id) || busy) return;
     setBusy(true);
     try {
       await addPlayerFromProfile(id, sessionCreatedAt);
@@ -84,7 +79,7 @@ export function PlayerRegistryDrawer({
   }
 
   async function addSelected() {
-    const ids = [...selected].filter((id) => !sessionProfileIds.has(id));
+    const ids = [...eligibleSelected];
     if (ids.length === 0 || busy) return;
     setBusy(true);
     try {
@@ -130,7 +125,7 @@ export function PlayerRegistryDrawer({
     });
   }
 
-  const selectableCount = [...selected].filter((id) => !sessionProfileIds.has(id)).length;
+  const selectableCount = eligibleSelected.size;
 
   const toolbar = (
     <label className="relative block">
@@ -176,7 +171,7 @@ export function PlayerRegistryDrawer({
   return (
     <Sheet
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       label="สมาชิกก๊วน"
       eyebrow="CLUB ROSTER"
       title="เพื่อนในก๊วน"
@@ -206,7 +201,7 @@ export function PlayerRegistryDrawer({
           <ul className="space-y-2">
             {shown.map((p, i) => {
               const inSession = sessionProfileIds.has(p.id);
-              const isSelected = selected.has(p.id);
+              const isSelected = eligibleSelected.has(p.id);
               const editing = editingId === p.id;
               return (
                 <li

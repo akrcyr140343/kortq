@@ -267,19 +267,25 @@ function FreePod({ pos, cta, hint }: { pos: CSSProperties | null; cta: (() => un
 
 // ── Hub: Q1, the game that goes on next ──────────────────────────────
 function HubPill({ p, q, side, sel, warn, isAdmin, onTap, onRemove }: { p: Player; q: ResolvedQueuedGame; side: "a" | "b"; sel: boolean; warn: boolean; isAdmin: boolean; onTap: () => void; onRemove: () => void }) {
+  const label = (
+    <>
+      <span className="rt-hp-name">{p.name}</span>
+      <small className="rt-games">{p.gamesPlayed ?? 0} เกม</small>
+    </>
+  );
   return (
     <span className={`rt-hp ${side === "b" ? "rt-side-b" : ""} ${sel ? "is-sel" : ""} ${warn ? "is-warn" : ""}`} data-flip-id={p.id} data-flip-place={`q:${q.id}:${side}`}>
       {isAdmin ? (
         <>
           <button type="button" className="rt-hp-main" onClick={onTap} aria-pressed={sel} title={`${p.name} — แตะเพื่อสลับ / เปลี่ยนตัว`}>
-            {p.name}
+            {label}
           </button>
           <button type="button" className="rt-hp-x" onClick={onRemove} aria-label={`เอา ${p.name} ออกจากคิวที่ ${q.number}`}>
             <IconX />
           </button>
         </>
       ) : (
-        <span className="rt-hp-main">{p.name}</span>
+        <span className="rt-hp-main">{label}</span>
       )}
     </span>
   );
@@ -460,13 +466,15 @@ function QNode({ p, q, pos }: { p: RotationProps; q: ResolvedQueuedGame; pos: CS
             <span key={pl.id} className={`rt-mini ${side === "b" ? "rt-side-b" : ""} ${sel ? "is-sel" : ""} ${warn ? "is-warn" : ""}`} data-flip-id={pl.id} data-flip-place={`q:${q.id}:${side}`}>
               {p.isAdmin ? (
                 <button type="button" className="rt-mini-btn" onClick={() => p.onQPlayerTap(q.id, pl.id)} aria-pressed={sel} title={`${pl.name} — แตะเพื่อสลับ / เปลี่ยนตัว`}>
-                  <i>{initialOf(pl.name)}</i>
+                  <i>{pl.skill}</i>
                   <b>{pl.name}</b>
+                  <small className="rt-games">{pl.gamesPlayed ?? 0} เกม</small>
                 </button>
               ) : (
                 <>
-                  <i>{initialOf(pl.name)}</i>
+                  <i>{pl.skill}</i>
                   <b>{pl.name}</b>
+                  <small className="rt-games">{pl.gamesPlayed ?? 0} เกม</small>
                 </>
               )}
               {p.isAdmin && sel && (
@@ -517,7 +525,8 @@ function NewQNode({ p, pos }: { p: RotationProps; pos: CSSProperties | null }) {
 }
 
 // ── Waiting bead ─────────────────────────────────────────────────────
-function Bead({ p, pl, pos, order, place, light }: { p: RotationProps; pl: Player; pos: CSSProperties | null; order: number; place: string; light?: boolean }) {
+function Bead({ p, pl, pos, place, light }: { p: RotationProps; pl: Player; pos: CSSProperties | null; place: string; light?: boolean }) {
+  const games = pl.gamesPlayed ?? 0;
   const sel = p.selectedIds.has(pl.id);
   // Same rule as the roster rows: while a pick is in progress every waiting
   // player is a valid tap; otherwise the 1–4 selection cap applies.
@@ -527,12 +536,12 @@ function Bead({ p, pl, pos, order, place, light }: { p: RotationProps; pl: Playe
     <>
       <i>{initialOf(pl.name)}</i>
       <b>{pl.name}</b>
-      <small>{order}</small>
+      <small>{games}</small>
     </>
   );
   if (!p.isAdmin) {
     return (
-      <span className={cls} style={pos ?? undefined} data-flip-id={pl.id} data-flip-place={place} aria-label={`${pl.name} ลำดับรอ ${order}`}>
+      <span className={cls} style={pos ?? undefined} data-flip-id={pl.id} data-flip-place={place} aria-label={`${pl.name} เล่นจบ ${games} เกม`}>
         {body}
       </span>
     );
@@ -547,7 +556,7 @@ function Bead({ p, pl, pos, order, place, light }: { p: RotationProps; pl: Playe
       onClick={() => p.onWaitingTap(pl.id)}
       disabled={!clickable}
       aria-pressed={sel}
-      aria-label={`${pl.name} ลำดับรอ ${order}`}
+      aria-label={`${pl.name} เล่นจบ ${games} เกม`}
     >
       {body}
     </button>
@@ -637,7 +646,7 @@ export function RingStage(p: RotationProps) {
           {p.isAdmin && !p.queueFull && p.queue.length > 0 && <NewQNode p={p} pos={at(Q_ANGLES[p.queue.length - 1])} />}
 
           {shown.map((pl, i) => (
-            <Bead key={pl.id} p={p} pl={pl} pos={at(98 + i * step)} order={i + 1} place="ring" />
+            <Bead key={pl.id} p={p} pl={pl} pos={at(98 + i * step)} place="ring" />
           ))}
           {p.waiting.length > shown.length && (
             <span className="rt-bead rt-on-ring rt-bead-more" style={at(98 + shown.length * step)} aria-label={`รออีก ${p.waiting.length - shown.length} คน ดูในรายชื่อด้านขวา`}>
@@ -695,8 +704,8 @@ export function LoopTrack(p: RotationProps) {
         </div>
         {p.waiting.length > 0 ? (
           <div className="rt-beads-grid">
-            {p.waiting.map((pl, i) => (
-              <Bead key={pl.id} p={p} pl={pl} pos={null} order={i + 1} place="loop" light />
+            {p.waiting.map((pl) => (
+              <Bead key={pl.id} p={p} pl={pl} pos={null} place="loop" light />
             ))}
           </div>
         ) : (
