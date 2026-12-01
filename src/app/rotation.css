@@ -282,7 +282,7 @@
 /* ── Waiting bead (a player in the open queue, on the ring) ───────── */
 .rt-bead { position: relative; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--rt-ink); font-family: var(--font-display); animation: rt-pop 0.4s var(--rt-ease) both; }
 .rt-on-ring.rt-bead { position: absolute; margin: -23px 0 0 -29px; }
-.rt-bead i { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--rt-a); color: var(--rt-on-a); font-style: normal; font-weight: 700; font-size: 18px; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, 0.6); transition: background-color 0.15s, box-shadow 0.15s; }
+.rt-bead i { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--rt-a); color: var(--rt-on-a); font-style: normal; font-weight: 700; font-size: 14px; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, 0.6); transition: background-color 0.15s, box-shadow 0.15s; }
 .rt-bead b { max-width: 58px; font-size: 11.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
 .rt-bead small { position: absolute; top: -4px; right: 2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--rt-court); border: 1px solid var(--rt-line); color: var(--rt-ink); font-family: var(--font-num); font-weight: 700; font-size: 11px; line-height: 18px; text-align: center; }
 .rt-bead.is-sel i { background: var(--rt-aqua); color: var(--rt-on-aqua); box-shadow: 0 0 0 4px rgba(62, 224, 211, 0.3), 0 0 18px -2px var(--rt-glow); }

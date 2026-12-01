@@ -2,7 +2,8 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import type { Court, Match, Player, Session } from "@/lib/types";
+import type { Court, Match, Player, Session, Skill } from "@/lib/types";
+import { stablePlayerIdentity } from "@/lib/fairmatch";
 import { useProfiles } from "@/hooks/useProfiles";
 import {
   buildNameByIdentity,
@@ -21,7 +22,7 @@ import { Sheet } from "./Sheet";
 type Mode = "player" | "timeline";
 
 /** Team pills — sky for Team A, coral for Team B, matching the courts. */
-function TeamChips({ team, tone }: { team: NamedIdentity[]; tone: "a" | "b" }) {
+function TeamChips({ team, tone, skills }: { team: NamedIdentity[]; tone: "a" | "b"; skills: ReadonlyMap<string, Skill> }) {
   const cls = tone === "a" ? "bg-sky-wash text-sky-deep ring-1 ring-inset ring-sky/20" : "bg-coral-wash text-coral-deep ring-1 ring-inset ring-coral/20";
   return (
     <div className="flex flex-wrap gap-1.5">
@@ -30,7 +31,7 @@ function TeamChips({ team, tone }: { team: NamedIdentity[]; tone: "a" | "b" }) {
           key={p.identity}
           className={`inline-flex max-w-full items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 font-display text-caption font-medium ${cls}`}
         >
-          <Avatar name={p.name} seed={seedOfIdentity(p.identity)} size="xs" />
+          <Avatar skill={skills.get(p.identity)} seed={seedOfIdentity(p.identity)} size="xs" />
           <span className="truncate">{p.name}</span>
         </span>
       ))}
@@ -39,14 +40,14 @@ function TeamChips({ team, tone }: { team: NamedIdentity[]; tone: "a" | "b" }) {
 }
 
 /** A "คู่กับ / เจอกับ" row: avatar + name on the left, count bubble on the right. */
-function RelationRow({ stat, tone, index }: { stat: RelationStat; tone: "partner" | "rival"; index: number }) {
+function RelationRow({ stat, tone, index, skill }: { stat: RelationStat; tone: "partner" | "rival"; index: number; skill: Skill | undefined }) {
   const chip = tone === "partner" ? "bg-court-wash text-court-deep" : "bg-coral-wash text-coral-deep";
   return (
     <li
       className="anim-enter-x flex items-center gap-2.5 rounded-2xl border border-line bg-paper py-1.5 pl-1.5 pr-2"
       style={staggerDelay(Math.min(index, 8), 0.03)}
     >
-      <Avatar name={stat.name} seed={seedOfIdentity(stat.identity)} size="sm" />
+      <Avatar skill={skill} seed={seedOfIdentity(stat.identity)} size="sm" />
       <span className="min-w-0 flex-1 truncate font-display text-body text-ink">{stat.name}</span>
       <span className={`num grid h-7 min-w-9 shrink-0 place-items-center rounded-full px-2 text-caption ${chip}`}>
         {stat.count}
@@ -103,6 +104,12 @@ export function MatchHistoryDrawer({
     onClose();
   }, [onClose]);
 
+  const skills = useMemo(() => {
+    const byIdentity = new Map<string, Skill>();
+    for (const profile of profiles) byIdentity.set("profile:" + profile.id, profile.skill);
+    for (const player of players) byIdentity.set(stablePlayerIdentity(player), player.skill);
+    return byIdentity;
+  }, [players, profiles]);
   const names = useMemo(() => buildNameByIdentity(players, profiles), [players, profiles]);
   const options = useMemo(
     () => buildPlayerOptions(players, matches, playersById, session, names),
@@ -209,7 +216,7 @@ export function MatchHistoryDrawer({
                             : "border-line-2 bg-paper text-ink-2 hover:border-line-2"
                         } ${!o.inSession ? "italic opacity-70" : ""}`}
                       >
-                        <Avatar name={o.name} seed={seedOfIdentity(o.identity)} size="xs" />
+                        <Avatar skill={skills.get(o.identity)} seed={seedOfIdentity(o.identity)} size="xs" />
                         <span className="max-w-[9rem] truncate">{o.name}</span>
                         <span className={`num rounded-full px-1.5 text-[0.6875rem] ${active ? "bg-lime text-ink" : "bg-mist text-ink-3"}`}>
                           {o.gamesPlayed}
@@ -227,7 +234,7 @@ export function MatchHistoryDrawer({
             ) : summary.gamesPlayed === 0 ? (
               <div key={selectedIdentity} className="anim-rise space-y-3">
                 <div className="surface flex items-center gap-3 rounded-[22px] px-4 py-3.5">
-                  <Avatar name={summary.name} seed={seedOfIdentity(summary.identity)} size="lg" />
+                  <Avatar skill={skills.get(summary.identity)} seed={seedOfIdentity(summary.identity)} size="lg" />
                   <div className="min-w-0">
                     <span className="block truncate font-display text-lede font-semibold text-ink">{summary.name}</span>
                     <span className="mt-0.5 block text-caption text-ink-3">ในเซสชันนี้</span>
@@ -239,7 +246,7 @@ export function MatchHistoryDrawer({
               <div key={selectedIdentity} className="anim-rise space-y-4">
                 {/* Games played */}
                 <div className="surface flex items-center gap-3 rounded-[22px] px-4 py-3.5">
-                  <Avatar name={summary.name} seed={seedOfIdentity(summary.identity)} size="lg" />
+                  <Avatar skill={skills.get(summary.identity)} seed={seedOfIdentity(summary.identity)} size="lg" />
                   <div className="min-w-0 flex-1">
                     <span className="block truncate font-display text-lede font-semibold text-ink">{summary.name}</span>
                     <span className="mt-0.5 block text-caption text-ink-3">เล่นในเซสชันนี้</span>
@@ -258,7 +265,7 @@ export function MatchHistoryDrawer({
                   ) : (
                     <ul className="space-y-1.5">
                       {summary.partners.map((s, i) => (
-                        <RelationRow key={s.identity} stat={s} tone="partner" index={i} />
+                        <RelationRow key={s.identity} stat={s} skill={skills.get(s.identity)} tone="partner" index={i} />
                       ))}
                     </ul>
                   )}
@@ -272,7 +279,7 @@ export function MatchHistoryDrawer({
                   ) : (
                     <ul className="space-y-1.5">
                       {summary.opponents.map((s, i) => (
-                        <RelationRow key={s.identity} stat={s} tone="rival" index={i + 1} />
+                        <RelationRow key={s.identity} stat={s} skill={skills.get(s.identity)} tone="rival" index={i + 1} />
                       ))}
                     </ul>
                   )}
@@ -300,13 +307,13 @@ export function MatchHistoryDrawer({
                           {new Date(g.finishedAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}
                         </span>
                       </div>
-                      <TeamChips team={g.teamA} tone="a" />
+                      <TeamChips team={g.teamA} skills={skills} tone="a" />
                       <div className="my-2 flex items-center gap-2">
                         <span className="h-px flex-1 bg-line-2" />
                         <span className="num text-[0.625rem] text-ink-4">VS</span>
                         <span className="h-px flex-1 bg-line-2" />
                       </div>
-                      <TeamChips team={g.teamB} tone="b" />
+                      <TeamChips team={g.teamB} skills={skills} tone="b" />
                     </div>
                   </li>
                 ))}

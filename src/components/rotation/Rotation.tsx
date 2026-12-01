@@ -11,7 +11,6 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { Court, Player } from "@/lib/types";
 import { MAX_QUEUED_GAMES } from "@/lib/types";
 import type { ResolvedQueuedGame } from "@/hooks/useKortq";
-import { initialOf } from "../Avatar";
 import { IconDice, IconFlag, IconPlay, IconReturn, IconSparkle, IconTap, IconTrash, IconUserPlus, IconX } from "../icons";
 import { trackBusy } from "../motion";
 
@@ -534,14 +533,14 @@ function Bead({ p, pl, pos, place, light }: { p: RotationProps; pl: Player; pos:
   const cls = `rt-bead ${pos ? "rt-on-ring" : ""} ${light ? "rt-light" : ""} ${sel ? "is-sel" : ""} ${p.pickActive && p.isAdmin ? "is-pick" : ""}`;
   const body = (
     <>
-      <i>{initialOf(pl.name)}</i>
+      <i>{pl.skill}</i>
       <b>{pl.name}</b>
       <small>{games}</small>
     </>
   );
   if (!p.isAdmin) {
     return (
-      <span className={cls} style={pos ?? undefined} data-flip-id={pl.id} data-flip-place={place} aria-label={`${pl.name} เล่นจบ ${games} เกม`}>
+      <span className={cls} style={pos ?? undefined} data-flip-id={pl.id} data-flip-place={place} aria-label={`${pl.name} ระดับมือ ${pl.skill} เล่นจบ ${games} เกม`}>
         {body}
       </span>
     );
@@ -556,7 +555,7 @@ function Bead({ p, pl, pos, place, light }: { p: RotationProps; pl: Player; pos:
       onClick={() => p.onWaitingTap(pl.id)}
       disabled={!clickable}
       aria-pressed={sel}
-      aria-label={`${pl.name} เล่นจบ ${games} เกม`}
+      aria-label={`${pl.name} ระดับมือ ${pl.skill} เล่นจบ ${games} เกม`}
     >
       {body}
     </button>

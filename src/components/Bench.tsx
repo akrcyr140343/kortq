@@ -74,7 +74,7 @@ function BenchSeat({
     >
       <div className="flex items-start justify-between gap-1">
         <span className="relative">
-          <Avatar name={player.name} seed={seed} size="md" />
+          <Avatar skill={player.skill} seed={seed} size="md" />
           {selected && (
             <span aria-hidden className="anim-stamp absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-ink text-lime ring-2 ring-lime">
               <IconCheck className="h-3 w-3" />
@@ -144,7 +144,7 @@ function ChillPill({
       className="anim-seat-in flex items-center gap-2 rounded-full bg-paper py-1 pl-1 pr-1 shadow-soft"
     >
       <span className="relative shrink-0">
-        <Avatar name={player.name} seed={player.profileId ?? player.id} size="md" className="opacity-70 grayscale-[35%]" />
+        <Avatar skill={player.skill} seed={player.profileId ?? player.id} size="md" className="opacity-70 grayscale-[35%]" />
         <span aria-hidden className="anim-zzz num absolute -right-1 -top-2 text-[0.6875rem] text-lilac-deep">
           z
         </span>

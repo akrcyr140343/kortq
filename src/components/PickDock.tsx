@@ -60,7 +60,7 @@ export function PickDock({
             const p = players[i];
             return p ? (
               <span key={p.id} className="anim-hop-in relative rounded-full ring-2 ring-ink">
-                <Avatar name={p.name} seed={p.profileId ?? p.id} size="md" className="ring-0!" />
+                <Avatar skill={p.skill} seed={p.profileId ?? p.id} size="md" className="ring-0!" />
               </span>
             ) : (
               <span key={`empty-${i}`} className="h-9 w-9 rounded-full border-2 border-dashed border-white/25 bg-ink" />

@@ -1,10 +1,12 @@
+import type { Skill } from "@/lib/types";
+
 /**
- * A round initial avatar with a colour picked deterministically from a stable
+ * A round skill avatar with a colour picked deterministically from a stable
  * seed (the roster Profile id when there is one), so the same person keeps the
  * same colour all evening — and across sessions. Pure presentation.
  */
 
-// [background, initial] — bright pastel fills with deep initials, all above AA.
+// [background, text] — bright pastel fills with deep text, all above AA.
 const PALETTE: Array<[string, string]> = [
   ["#e7fb9c", "#3d5400"],
   ["#bff0da", "#0b6343"],
@@ -17,8 +19,8 @@ const PALETTE: Array<[string, string]> = [
 ];
 
 const SIZES = {
-  xs: "h-6 w-6 text-[0.625rem]",
-  sm: "h-7 w-7 text-[0.75rem]",
+  xs: "h-6 w-6 text-[0.5625rem]",
+  sm: "h-7 w-7 text-[0.625rem]",
   md: "h-9 w-9 text-[0.875rem]",
   lg: "h-11 w-11 text-[1.0625rem]",
 } as const;
@@ -27,16 +29,6 @@ function hashOf(seed: string): number {
   let h = 5381;
   for (let i = 0; i < seed.length; i++) h = ((h << 5) + h + seed.charCodeAt(i)) | 0;
   return Math.abs(h);
-}
-
-// Thai leading vowels (เ แ โ ใ ไ) are written before the consonant they
-// follow in speech — skip them so "เอก" shows "อ", not "เ".
-const LEADING_THAI_VOWELS = /^[\u0E40-\u0E44]+/;
-
-export function initialOf(name: string): string {
-  const trimmed = name.trim().replace(LEADING_THAI_VOWELS, "");
-  const first = Array.from(trimmed)[0] ?? "?";
-  return first.toUpperCase();
 }
 
 export function avatarColors(seed: string): [string, string] {
@@ -53,12 +45,12 @@ export function seedOfIdentity(identity: string): string {
 }
 
 export function Avatar({
-  name,
+  skill,
   seed,
   size = "sm",
   className = "",
 }: {
-  name: string;
+  skill: Skill | undefined;
   seed: string;
   size?: keyof typeof SIZES;
   className?: string;
@@ -66,11 +58,12 @@ export function Avatar({
   const [bg, fg] = avatarColors(seed);
   return (
     <span
-      aria-hidden
+      role="img"
+      aria-label={skill ? "ระดับมือ " + skill : "ไม่มีข้อมูลระดับมือ"}
       className={`inline-grid shrink-0 place-items-center rounded-full font-display font-semibold leading-none ring-2 ring-paper ${SIZES[size]} ${className}`}
       style={{ backgroundColor: bg, color: fg }}
     >
-      {initialOf(name)}
+      {skill ?? "—"}
     </span>
   );
 }

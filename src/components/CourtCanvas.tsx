@@ -196,7 +196,7 @@ export function OpenCourt({
           >
             <span aria-hidden className="flex -space-x-2">
               {cta.players.map((p) => (
-                <Avatar key={p.id} name={p.name} seed={p.profileId ?? p.id} size="xs" />
+                <Avatar key={p.id} skill={p.skill} seed={p.profileId ?? p.id} size="xs" />
               ))}
             </span>
             {busy ? "กำลังเรียกลงสนาม…" : "เรียกคิวที่ 1 ลงสนาม"}

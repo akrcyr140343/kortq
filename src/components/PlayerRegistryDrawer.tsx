@@ -224,7 +224,7 @@ export function PlayerRegistryDrawer({
                       aria-label={`เลือก ${p.name}`}
                       className="relative shrink-0 rounded-full transition-transform duration-150 active:scale-90 disabled:cursor-not-allowed"
                     >
-                      <Avatar name={p.name} seed={p.id} size="lg" />
+                      <Avatar skill={p.skill} seed={p.id} size="lg" />
                       <span
                         key={isSelected ? "on" : "off"}
                         aria-hidden

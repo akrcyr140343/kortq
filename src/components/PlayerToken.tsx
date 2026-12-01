@@ -88,7 +88,7 @@ export function PlayerToken({
       {chosen && <span aria-hidden className="anim-ping pointer-events-none absolute inset-0 rounded-2xl" />}
       {/* Team stripe on the outer edge. */}
       <span aria-hidden className={`absolute inset-y-2.5 w-1 rounded-full ${stripe} ${right ? "-right-[3px]" : "-left-[3px]"}`} />
-      <Avatar name={player.name} seed={player.profileId ?? player.id} size="md" />
+      <Avatar skill={player.skill} seed={player.profileId ?? player.id} size="md" />
       <span className={`flex min-w-0 flex-1 flex-col gap-1 ${right ? "items-end" : "items-start"}`}>
         <span
           className={`line-clamp-2 font-display text-[0.9375rem] font-semibold leading-[1.15] text-ink [overflow-wrap:anywhere] ${
